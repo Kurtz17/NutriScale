@@ -1,11 +1,14 @@
 import {
   ambilHasilParserAlergi,
+  ekstrakRiwayatMakanan,
   formatPantanganMedis,
+  formatTanggalHariIni,
   formatTeksOpsional,
   formatUsiaKehamilan,
   gabungPantanganAI,
   mapCategory,
   mapGender,
+  mapJenisOperasi,
 } from '@/lib/health-assessment-utils';
 import { describe, expect, it } from 'vitest';
 
@@ -109,5 +112,63 @@ describe('health assessment utils', () => {
         gestasi: '',
       }),
     ).toBeNull();
+  });
+
+  it('should map operasi dropdown values to AI engine jenisOperasi enum', () => {
+    expect(mapJenisOperasi('pasca_operasi', 'Operasi Caesar (SC)')).toBe(
+      'caesar',
+    );
+    expect(
+      mapJenisOperasi('pasca_operasi', 'Operasi Lambung (Gastrektomi)'),
+    ).toBe('saluran_cerna');
+    expect(mapJenisOperasi('pasca_operasi', 'Operasi Tulang / Fraktur')).toBe(
+      'ortopedi',
+    );
+    expect(mapJenisOperasi('pasca_operasi', 'Operasi Mata')).toBe('umum');
+    expect(mapJenisOperasi('umum', 'Operasi Caesar (SC)')).toBeUndefined();
+  });
+
+  it('should extract unique food history only from previous days (F3)', () => {
+    const today = formatTanggalHariIni(new Date('2026-11-29T10:00:00+07:00'));
+    expect(today).toBe('2026-11-29');
+
+    const result = ekstrakRiwayatMakanan(
+      [
+        {
+          // Hari yang sama -> diabaikan agar tidak mempenalti menu hari ini
+          createdAt: new Date('2026-11-29T08:00:00+07:00'),
+          mealPlan: {
+            detailRencanaMakan: {
+              rekomendasi_pagi: [{ nama_makanan: 'Should Ignore Same Day' }],
+            },
+          },
+        },
+        {
+          // Kemarin -> diambil & dideduplikasi
+          createdAt: new Date('2026-11-28T09:00:00+07:00'),
+          mealPlan: {
+            detailRencanaMakan: {
+              rekomendasi_pagi: [
+                { nama_makanan: 'Quinoa' },
+                { nama_makanan: 'Lentils' },
+              ],
+              rekomendasi_snack_pagi: [{ nama_makanan: 'Ajwa Dates' }],
+              rekomendasi_malam: [
+                { nama_makanan: 'Quinoa' },
+                { nama_makanan: 'Fresh Chicken Breast' },
+              ],
+            },
+          },
+        },
+      ],
+      '2026-11-29',
+    );
+
+    expect(result).toEqual([
+      'Quinoa',
+      'Lentils',
+      'Ajwa Dates',
+      'Fresh Chicken Breast',
+    ]);
   });
 });

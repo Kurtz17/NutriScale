@@ -259,4 +259,84 @@ describe('Server Action: saveHealthAssessment', () => {
     expect(body.asesmen.statusNutrisi).toBe('Normal');
     vi.unstubAllEnvs();
   });
+
+  it('should send userId, tanggal, and previous-day riwayatMakanan to AI engine (F3)', async () => {
+    vi.stubEnv('AI_ENGINE_URL', 'http://ai-engine.test');
+    vi.mocked(prisma.profilKesehatan.findFirst).mockResolvedValue({
+      id: 'prof_f3',
+      parserAlergi: null,
+    } as never);
+    vi.mocked(prisma.riwayatAnalisis.findMany).mockResolvedValue([
+      {
+        id: 'anl_yesterday',
+        createdAt: new Date('2020-01-01T08:00:00Z'),
+        mealPlan: {
+          detailRencanaMakan: {
+            rekomendasi_pagi: [{ nama_makanan: 'Quinoa' }],
+            rekomendasi_siang: [{ nama_makanan: 'Oatmeal' }],
+            rekomendasi_malam: [{ nama_makanan: 'Fresh Chicken Breast' }],
+          },
+        },
+      },
+    ] as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 } as never);
+
+    const result = await saveHealthAssessment(
+      MOCK_FORM_DATA as never,
+      'user_f3',
+    );
+
+    expect(result.success).toBe(true);
+    const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+    expect(body.userId).toBe('user_f3');
+    expect(body.tanggal).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.riwayatMakanan).toEqual([
+      'Quinoa',
+      'Oatmeal',
+      'Fresh Chicken Breast',
+    ]);
+    vi.unstubAllEnvs();
+  });
+
+  it('should compute calories and call AI engine for PASCA_OPERASI even without doctor calories (M20)', async () => {
+    vi.stubEnv('AI_ENGINE_URL', 'http://ai-engine.test');
+    vi.mocked(prisma.profilKesehatan.findFirst).mockResolvedValue({
+      id: 'prof_m20',
+      anjuranKaloriDokter: 2100,
+    } as never);
+    vi.mocked(prisma.riwayatAnalisis.findMany).mockResolvedValue([] as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 } as never);
+
+    const result = await saveHealthAssessment(
+      {
+        gender: 'female',
+        category: 'pasca_operasi',
+        age: 35,
+        weight: 60,
+        height: 160,
+        operasi: 'Operasi Caesar (SC)',
+        activityFactor: 1.55,
+        stressFactor: 1.3,
+        allergies: 'telur',
+        kalori: '',
+      } as never,
+      'user_m20',
+    );
+
+    expect(result.success).toBe(true);
+    expect(prisma.profilKesehatan.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          anjuranKaloriDokter: null,
+        }),
+      }),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+    expect(body.kategoriKondisi).toBe('PASCA_OPERASI');
+    expect(body.jenisOperasi).toBe('caesar');
+    expect(body.alergi).toBe('telur');
+    expect(body.nutrisi.calories).toBeGreaterThan(0);
+    vi.unstubAllEnvs();
+  });
 });

@@ -46,6 +46,7 @@ export interface ComputeNutritionInput {
     | 'PASCA_OPERASI'
     | string;
   activityFactor?: number;
+  stressFactor?: number;
   activityLevel?: ActivityLevel;
   gestationalWeeks?: number;
   prePregnancyWeightKg?: number;
@@ -239,25 +240,68 @@ export function computeTargetNutrition(
   }
 
   // =========================================================================
-  // 2. KATEGORI PASCA OPERASI (Tanpa Anjuran Dokter -> Tinjauan Klinis)
+  // 2. KATEGORI PASCA OPERASI (Tanpa Anjuran Dokter -> Estimasi Otomatis + Peringatan Klinis)
   // =========================================================================
   if (isPostOpCategory) {
     const postOp = calculatePostoperativeCalories();
+    const actFactor = Math.min(2.0, Math.max(1.0, input.activityFactor || 1.2));
+    const stressFactor = Math.min(
+      1.5,
+      Math.max(1.0, input.stressFactor || 1.2),
+    );
     const lifeStage = getMacroLifeStage({ ageYears });
 
-    return {
-      status: 'clinical_review_required',
-      calories: 0,
-      method: postOp.method,
-      notes: postOp.notes,
-      warnings: [
-        'Kebutuhan energi pasca operasi bergantung pada jenis operasi dan fase pemulihan.',
-        'Silakan masukkan target kalori anjuran dokter atau konsultasikan dengan tim kesehatan.',
-      ],
+    let estimatedCalories: number;
+    let method: string;
+
+    if (ageYears < 19) {
+      const validWeight = Math.min(250, Math.max(5, weightKg));
+      const validHeight = Math.min(230, Math.max(60, heightCm));
+      const childBase = calculateChildCalories3to18({
+        sex: normSex,
+        ageYears: Math.min(18.9, Math.max(3, ageYears)),
+        weightKg: validWeight,
+        heightCm: validHeight,
+        activityLevel: resolvedActivityLevel,
+      });
+      estimatedCalories = Math.round(childBase.kcalPerDay * stressFactor);
+      method = `Estimasi Pasca Operasi (${childBase.method} × Faktor Stres ${stressFactor})`;
+    } else {
+      const adultBase = calculateAdultCalories({
+        sex: normSex,
+        ageYears: Math.min(120, Math.max(19, ageYears)),
+        weightKg: Math.min(400, Math.max(1, weightKg)),
+        heightCm: Math.min(250, Math.max(30, heightCm)),
+        activityFactor: actFactor,
+      });
+      estimatedCalories = Math.round(adultBase.kcalPerDay * stressFactor);
+      method = `Estimasi Pasca Operasi (Harris-Benedict 1984 × Aktivitas ${actFactor} × Faktor Stres ${stressFactor})`;
+    }
+
+    // Batasi ke rentang aman agar tetap selaras dengan validasi AI Engine (100–6000 kkal)
+    estimatedCalories = Math.min(5000, Math.max(800, estimatedCalories));
+
+    const macros = calculateMacros({
+      calories: estimatedCalories,
       lifeStage,
-      carbohydrates: { percent: 0, grams: 0 },
-      protein: { percent: 0, grams: 0 },
-      fat: { percent: 0, grams: 0 },
+    });
+
+    return {
+      status: 'estimated',
+      calories: estimatedCalories,
+      method,
+      notes: [
+        ...postOp.notes,
+        `Estimasi sementara dihitung otomatis (${estimatedCalories} kkal/hari) karena anjuran kalori dokter dikosongkan.`,
+      ],
+      warnings: [
+        ...macros.warnings,
+        'Estimasi kalori pasca operasi bersifat sementara; tetap sesuaikan dengan anjuran dokter atau ahli gizi.',
+      ],
+      lifeStage: macros.lifeStage,
+      carbohydrates: macros.carbohydrates,
+      protein: macros.protein,
+      fat: macros.fat,
       isDoctorPrescription: false,
       bmi,
       statusNutrisi: nutStatus.statusNutrisi,

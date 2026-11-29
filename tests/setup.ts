@@ -49,9 +49,11 @@ vi.mock('@/lib/prisma', () => ({
     },
     riwayatAnalisis: {
       create: vi.fn(),
+      findMany: vi.fn(),
     },
     mealPlan: {
       create: vi.fn(),
+      update: vi.fn(),
     },
   },
 }));
