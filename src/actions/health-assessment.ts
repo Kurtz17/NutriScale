@@ -7,12 +7,15 @@ import {
 } from '@/lib/health-assessment-limits';
 import {
   ambilHasilParserAlergi,
+  ekstrakRiwayatMakanan,
   formatPantanganMedis,
+  formatTanggalHariIni,
   formatTeksOpsional,
   formatUsiaKehamilan,
   gabungPantanganAI,
   mapCategory,
   mapGender,
+  mapJenisOperasi,
 } from '@/lib/health-assessment-utils';
 import { computeTargetNutrition } from '@/lib/nutrition/compute-target';
 import prisma from '@/lib/prisma';
@@ -40,12 +43,14 @@ export async function saveHealthAssessment(
     const alergi = formatTeksOpsional(formData.allergies);
     const pantangan = formatTeksOpsional(formData.dietaryRestrictions);
 
+    const jenisOperasi = mapJenisOperasi(formData.category, formData.operasi);
+
     const anjuranKaloriDokter =
       formData.kalori !== '' &&
       formData.kalori !== undefined &&
       Number(formData.kalori) > 0
         ? Math.round(Number(formData.kalori))
-        : undefined;
+        : null;
 
     const umur = formData.age !== '' ? Number(formData.age) : 25;
     const beratBadan = formData.weight !== '' ? Number(formData.weight) : 60;
@@ -109,8 +114,9 @@ export async function saveHealthAssessment(
       heightCm: tinggiBadan,
       category: kategoriKondisi,
       activityFactor: formData.activityFactor,
+      stressFactor: formData.stressFactor,
       gestationalWeeks: usiaKehamilanMinggu ?? undefined,
-      anjuranKaloriDokter: anjuranKaloriDokter ?? null,
+      anjuranKaloriDokter,
     });
 
     // --- 2. SIMPAN RIWAYAT ANALISIS & MEAL PLAN LOKAL (LOCAL-FIRST) ---
@@ -161,6 +167,35 @@ export async function saveHealthAssessment(
     // AI Engine hanya menerima target yang telah dihitung NutriScale
     if (process.env.AI_ENGINE_URL && targetNutrisi.calories > 0) {
       try {
+        const tanggalHariIni = formatTanggalHariIni();
+        let riwayatMakanan: string[] = [];
+
+        if (
+          existingProfile &&
+          typeof prisma.riwayatAnalisis.findMany === 'function'
+        ) {
+          try {
+            const riwayatSebelumnya = await prisma.riwayatAnalisis.findMany({
+              where: {
+                profilId: existingProfile.id,
+                id: { not: analisisId },
+              },
+              orderBy: { createdAt: 'desc' },
+              take: 5,
+              include: { mealPlan: true },
+            });
+            riwayatMakanan = ekstrakRiwayatMakanan(
+              riwayatSebelumnya,
+              tanggalHariIni,
+            );
+          } catch (historyError) {
+            console.warn(
+              'Gagal membaca riwayat makanan sebelumnya (lanjut tanpa riwayat):',
+              historyError,
+            );
+          }
+        }
+
         const aiResponse = await fetch(
           `${process.env.AI_ENGINE_URL}/api/recommend`,
           {
@@ -179,10 +214,15 @@ export async function saveHealthAssessment(
               tinggiBadan,
               kategoriKondisi,
               usiaKehamilanMinggu,
+              ...(jenisOperasi ? { jenisOperasi } : {}),
               pantanganMedis: gabungPantanganAI(pantangan, pantanganMedis),
               alergi: alergi ?? '',
               // Hasil parser Groq sebelumnya; AI engine memakainya bila teks alergi/pantangan sama
               parserAlergiTersimpan: existingProfile?.parserAlergi ?? null,
+              // Variasi menu antarhari: benih userId + tanggal + riwayat bahan hari sebelumnya (F3)
+              userId,
+              tanggal: tanggalHariIni,
+              riwayatMakanan,
               nutrisi: {
                 lifeStage: targetNutrisi.lifeStage,
                 calories: targetNutrisi.calories,

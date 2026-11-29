@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  allowedDevOrigins: ['ligament-tinsel-reformer.ngrok-free.dev'],
 };
 
 export default nextConfig;

@@ -98,18 +98,23 @@ describe('computeTargetNutrition Service', () => {
     expect(result.statusNutrisi).toBe('Pregnant (Monitoring)');
   });
 
-  it('marks postoperative category without doctor calories as clinical_review_required', () => {
+  it('estimates postoperative calories automatically when doctor calories are omitted', () => {
     const result = computeTargetNutrition({
-      sex: 'male',
-      ageYears: 45,
-      weightKg: 65,
-      heightCm: 170,
+      sex: 'female',
+      ageYears: 35,
+      weightKg: 60,
+      heightCm: 160,
+      activityFactor: 1.55,
+      stressFactor: 1.3,
       category: 'pasca_operasi',
     });
 
-    expect(result.status).toBe('clinical_review_required');
-    expect(result.calories).toBe(0);
-    expect(result.method).toContain('Penilaian individual');
+    expect(result.status).toBe('estimated');
+    expect(result.calories).toBeGreaterThan(0);
+    expect(result.carbohydrates.grams).toBeGreaterThan(0);
+    expect(result.protein.grams).toBeGreaterThan(0);
+    expect(result.fat.grams).toBeGreaterThan(0);
+    expect(result.method).toContain('Pasca Operasi');
     expect(result.warnings.length).toBeGreaterThan(0);
   });
 
