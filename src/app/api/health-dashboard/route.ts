@@ -27,6 +27,14 @@ export async function GET() {
       },
     });
 
+    const dietaryStats: Stat[] = [
+      { title: 'Alergi', value: profile?.alergi?.trim() || 'Belum diisi' },
+      {
+        title: 'Pantangan',
+        value: profile?.pantangan?.trim() || 'Belum diisi',
+      },
+    ];
+
     // Default stats
     let stats: Stat[] = [
       { title: 'Body Mass Index (BMI)', value: '0.0', status: 'Normal' },
@@ -206,7 +214,7 @@ export async function GET() {
       ];
 
       return NextResponse.json({
-        stats,
+        stats: [...stats, ...dietaryStats],
         meals,
         narasiAI,
         targetCalories: Math.round(targetCalories),
@@ -215,7 +223,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      stats,
+      stats: [...stats, ...dietaryStats],
       meals,
       narasiAI: '',
       targetCalories: 0,

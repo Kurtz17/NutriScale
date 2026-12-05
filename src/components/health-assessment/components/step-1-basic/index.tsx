@@ -111,10 +111,14 @@ export default function Step1({ nextStep, formData, setFormData }: Props) {
 
         {/* Activity Factor */}
         <div>
-          <label className="block mb-1 font-medium text-sm">
+          <label
+            htmlFor="activity-factor"
+            className="block mb-1 font-medium text-sm"
+          >
             Activity Factor
           </label>
           <select
+            id="activity-factor"
             className="w-full border p-2 rounded text-sm bg-white"
             value={formData.activityFactor ?? ''}
             onChange={(e) =>
@@ -125,7 +129,7 @@ export default function Step1({ nextStep, formData, setFormData }: Props) {
               })
             }
           >
-            <option value="">Select activity factor</option>
+            <option value="">Normal</option>
             <option value="1.2">Istirahat Total / Bedrest (1.2)</option>
             <option value="1.375">
               Aktivitas Ringan / Kerja Kantor (1.375)

@@ -31,6 +31,31 @@ describe('health assessment steps', () => {
     vi.clearAllMocks();
   });
 
+  it('Step1 can reset the activity factor to Normal', () => {
+    const setFormData = vi.fn();
+    render(
+      <Step1
+        nextStep={vi.fn()}
+        formData={{ ...baseFormData, activityFactor: 1.55 }}
+        setFormData={setFormData}
+      />,
+    );
+
+    const normal = screen.getByRole<HTMLOptionElement>('option', {
+      name: 'Normal',
+    });
+    const activityFactor = screen.getByRole('combobox', {
+      name: 'Activity Factor',
+    });
+
+    fireEvent.change(activityFactor, { target: { value: normal.value } });
+
+    expect(setFormData).toHaveBeenCalledWith({
+      ...baseFormData,
+      activityFactor: undefined,
+    });
+  });
+
   it('Step1 should show validation error for missing basic fields', () => {
     render(
       <Step1
