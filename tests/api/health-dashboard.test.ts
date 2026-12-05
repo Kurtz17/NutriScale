@@ -39,7 +39,10 @@ describe('API Health Dashboard', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.stats).toHaveLength(6);
+    expect(data.stats.slice(6)).toEqual([
+      { title: 'Alergi', value: 'Belum diisi' },
+      { title: 'Pantangan', value: 'Belum diisi' },
+    ]);
     expect(data.meals).toEqual([]);
     expect(data.targetCalories).toBe(0);
   });
@@ -48,6 +51,9 @@ describe('API Health Dashboard', () => {
     vi.mocked(prisma.profilKesehatan.findFirst).mockResolvedValue({
       umur: 30,
       anjuranKaloriDokter: 1900,
+      alergi: 'Udang, Susu',
+      pantangan: 'Daging Merah',
+      pantanganMedis: 'Makanan Tinggi Garam',
       riwayatAnalisis: [
         {
           bmi: 22.4,
@@ -116,6 +122,10 @@ describe('API Health Dashboard', () => {
       title: 'Fat Intake',
       value: '20g / 60g',
     });
+    expect(data.stats.slice(6)).toEqual([
+      { title: 'Alergi', value: 'Udang, Susu' },
+      { title: 'Pantangan', value: 'Daging Merah' },
+    ]);
     expect(data.meals[0]).toMatchObject({
       type: 'Breakfast',
       totalCalories: 320,

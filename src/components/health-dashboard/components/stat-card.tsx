@@ -1,6 +1,15 @@
 'use client';
 
-import { Activity, Droplet, Flame, Heart, Nut, Wheat } from 'lucide-react';
+import {
+  Activity,
+  Droplet,
+  Flame,
+  Heart,
+  Nut,
+  ShieldAlert,
+  UtensilsCrossed,
+  Wheat,
+} from 'lucide-react';
 
 import ProgressBar from './progress-bar';
 
@@ -14,6 +23,9 @@ interface StatCardProps {
 }
 
 export default function StatCard({ stat }: StatCardProps) {
+  const isDietaryPreference =
+    stat.title === 'Alergi' || stat.title === 'Pantangan';
+
   // 🔹 Pilih icon berdasarkan title
   const getIcon = () => {
     switch (stat.title) {
@@ -30,6 +42,17 @@ export default function StatCard({ stat }: StatCardProps) {
         return <Nut className="w-5 h-5 text-gray-500" />;
       case 'Health Status':
         return <Heart className="w-5 h-5 text-gray-500" />;
+      case 'Alergi':
+        return (
+          <ShieldAlert aria-hidden="true" className="size-5 text-gray-500" />
+        );
+      case 'Pantangan':
+        return (
+          <UtensilsCrossed
+            aria-hidden="true"
+            className="size-5 text-gray-500"
+          />
+        );
       default:
         return null;
     }
@@ -45,7 +68,13 @@ export default function StatCard({ stat }: StatCardProps) {
 
       {/* VALUE */}
       <div className="mt-4">
-        <h2 className="text-2xl font-bold text-gray-800">{stat.value}</h2>
+        {isDietaryPreference ? (
+          <p className="wrap-anywhere text-base font-semibold text-gray-800">
+            {stat.value}
+          </p>
+        ) : (
+          <h2 className="text-2xl font-bold text-gray-800">{stat.value}</h2>
+        )}
 
         {/* PROGRESS (Calories & Protein only) */}
         {stat.progress !== undefined && (
