@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: nutriscale_demo
+      POSTGRES_USER: nutriscale
+      POSTGRES_PASSWORD: nutriscale-local
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - nutriscale_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nutriscale -d nutriscale_demo']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '127.0.0.1:11025:1025'
+      - '127.0.0.1:18025:8025'
+
+volumes:
+  nutriscale_db:

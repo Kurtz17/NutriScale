@@ -29,12 +29,15 @@ export function useProfileForm(initialData: ProfileData) {
     }
   };
 
-  const uploadImage = async (file: File) => {
+  const uploadImage = async (
+    file: File,
+    storage: NonNullable<typeof supabase>['storage'],
+  ) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${Math.random()}.${fileExt}`;
     const filePath = `${initialData.id}/Avatars/${fileName}`;
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await storage
       .from('Avatars')
       .upload(filePath, file);
 
@@ -42,7 +45,7 @@ export function useProfileForm(initialData: ProfileData) {
       throw uploadError;
     }
 
-    const { data } = supabase.storage.from('Avatars').getPublicUrl(filePath);
+    const { data } = storage.from('Avatars').getPublicUrl(filePath);
     return data.publicUrl;
   };
 
@@ -54,8 +57,17 @@ export function useProfileForm(initialData: ProfileData) {
 
     let imageUrl = initialData.image;
     if (imageFile) {
+      const storage = supabase?.storage;
+      if (!storage) {
+        toast.error(
+          'Unggah foto profil memerlukan konfigurasi Supabase Storage.',
+        );
+        setIsLoading(false);
+        return;
+      }
+
       try {
-        imageUrl = await uploadImage(imageFile);
+        imageUrl = await uploadImage(imageFile, storage);
       } catch (error) {
         console.error('Error uploading image:', error);
         toast.error(

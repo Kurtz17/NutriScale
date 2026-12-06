@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { request } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 
@@ -23,46 +23,42 @@ type LoginStateOptions = {
   email: string;
   password: string;
   stateFile: string;
-  expectedPath: string;
-  label: string;
+  role: 'user' | 'admin';
 };
 
 async function loginAndSaveState({
   email,
   password,
   stateFile,
-  expectedPath,
-  label,
+  role,
 }: LoginStateOptions) {
-  const browser = await chromium.launch();
-  const context = await browser.newContext();
-  const page = await context.newPage();
+  const context = await request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { Origin: BASE_URL },
+  });
 
   try {
-    await page.goto(`${BASE_URL}/login`);
+    const login = await context.post('/api/auth/sign-in/email', {
+      data: { email, password },
+    });
+    if (!login.ok()) {
+      throw new Error(`Sign-in returned HTTP ${login.status()}`);
+    }
 
-    await page.getByLabel('Email Address').fill(email);
-    await page.getByLabel('Password').fill(password);
-    await page
-      .locator('main')
-      .getByRole('button', { name: /Sign In/i })
-      .click();
-
-    await page.waitForURL(
-      (url) => url.origin === BASE_URL && url.pathname === expectedPath,
-      { timeout: 15000 },
-    );
+    const response = await context.get('/api/auth/get-session');
+    const session = await response.json();
+    const isAdmin = session?.user?.role === 'admin';
+    if (!response.ok() || !session?.user || isAdmin !== (role === 'admin')) {
+      throw new Error(`The authenticated session must have the ${role} role.`);
+    }
 
     await context.storageState({ path: stateFile });
   } catch (error) {
     throw new Error(
-      `Failed to create ${label} E2E storageState. Check the ${label} credentials and seeded database. Original error: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
+      `Failed to create ${role} E2E storageState. Check the credentials and seeded database. ${error instanceof Error ? error.message : String(error)}`,
     );
   } finally {
-    await context.close();
-    await browser.close();
+    await context.dispose();
   }
 }
 
@@ -79,15 +75,13 @@ export default async function globalSetup() {
     email: TEST_EMAIL,
     password: TEST_PASSWORD,
     stateFile: USER_AUTH_STATE_FILE,
-    expectedPath: '/',
-    label: 'user',
+    role: 'user',
   });
 
   await loginAndSaveState({
     email: TEST_ADMIN_EMAIL,
     password: TEST_ADMIN_PASSWORD,
     stateFile: ADMIN_AUTH_STATE_FILE,
-    expectedPath: '/admin/dashboard',
-    label: 'admin',
+    role: 'admin',
   });
 }

@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Health Assessment Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/health-assessment');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/get-session'),
+      page.goto('/health-assessment'),
+    ]);
   });
 
   test('harus merender Step 1 saat pertama kali dibuka', async ({ page }) => {

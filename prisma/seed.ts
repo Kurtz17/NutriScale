@@ -2,16 +2,61 @@ import 'dotenv/config';
 
 import prisma from '../src/lib/prisma';
 
+const demo = process.argv.includes('--demo');
+
+async function seedDemoAccounts() {
+  const { auth } = await import('../src/lib/auth');
+  const accounts = [
+    {
+      email: 'demo@nutriscale.test',
+      password: 'nutriscale-demo-user',
+      name: 'Demo NutriScale',
+      role: 'user',
+    },
+    {
+      email: 'admin@nutriscale.test',
+      password: 'nutriscale-demo-admin',
+      name: 'Admin Demo NutriScale',
+      role: 'admin',
+    },
+  ] as const;
+
+  for (const account of accounts) {
+    const existing = await prisma.user.findUnique({
+      where: { email: account.email },
+    });
+    if (existing) continue;
+
+    await auth.api.createUser({
+      body: { ...account, data: { emailVerified: true } },
+    });
+  }
+}
+
 async function main() {
-  console.log('Clearing existing data...');
-  await prisma.cartItem.deleteMany({});
-  await prisma.cart.deleteMany({});
-  await prisma.mealPlanProduk.deleteMany({});
-  await prisma.orderItem.deleteMany({});
-  await prisma.produkMakanan.deleteMany({});
-  await prisma.mealPlan.deleteMany({});
-  await prisma.riwayatAnalisis.deleteMany({});
-  await prisma.profilKesehatan.deleteMany({});
+  if (demo) {
+    const database = new URL(
+      process.env.DATABASE_URL || 'postgresql://unconfigured/',
+    );
+    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(
+      database.hostname,
+    );
+    if (!isLocal || database.pathname !== '/nutriscale_demo') {
+      throw new Error(
+        'The demo seed requires a local nutriscale_demo database.',
+      );
+    }
+  } else {
+    console.log('Clearing existing data...');
+    await prisma.cartItem.deleteMany({});
+    await prisma.cart.deleteMany({});
+    await prisma.mealPlanProduk.deleteMany({});
+    await prisma.orderItem.deleteMany({});
+    await prisma.produkMakanan.deleteMany({});
+    await prisma.mealPlan.deleteMany({});
+    await prisma.riwayatAnalisis.deleteMany({});
+    await prisma.profilKesehatan.deleteMany({});
+  }
 
   console.log('Seeding products...');
   const mockProducts = [
@@ -1489,18 +1534,15 @@ async function main() {
     },
   ];
 
-  for (const p of mockProducts) {
-    await prisma.produkMakanan.create({
-      data: {
-        id: p.id,
-        namaProduk: p.namaProduk,
-        kategori: p.kategori,
-        gambar: p.gambar,
-        nilaiGizi: p.nilaiGizi,
-        harga: p.harga,
-        stok: p.stok,
-      },
-    });
+  await prisma.produkMakanan.createMany({
+    data: mockProducts,
+    skipDuplicates: demo,
+  });
+
+  if (demo) {
+    await seedDemoAccounts();
+    console.log('Local demo products and accounts are ready.');
+    return;
   }
 
   console.log('Seeding Admin account...');

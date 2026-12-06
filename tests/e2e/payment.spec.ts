@@ -119,6 +119,7 @@ async function mockCheckoutFlow(
 }
 
 async function fillShippingAddress(page: Page) {
+  await expect(page.getByText('E2E Protein Box')).toBeVisible();
   await page.getByPlaceholder('Nama Penerima').fill('Nadia Payment');
   await page.getByPlaceholder('Nomor Telepon').fill('081234567890');
   await page.getByPlaceholder('Alamat Lengkap').fill('Jl. Payment No. 7');

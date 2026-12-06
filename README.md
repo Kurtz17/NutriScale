@@ -58,6 +58,77 @@ NutriScale contributes by encouraging informed dietary decisions, supporting vul
 
 ---
 
+## Menjalankan NutriScale secara lokal
+
+Gunakan Git, Node.js 24 (dengan npm), Python 3.11, dan Docker dengan Compose v2. Docker menjalankan PostgreSQL dan Mailpit. Next.js dan FastAPI berjalan langsung di laptop.
+
+### 1. Ambil baseline dan siapkan konfigurasi
+
+```sh
+git clone --branch uas-baseline https://github.com/Kurtz17/NutriScale.git
+cd NutriScale
+```
+
+Salin `.env.example` ke `.env` dengan `Copy-Item .env.example .env` di PowerShell atau `cp .env.example .env` di macOS/Linux. Nilai contoh sudah cocok dengan layanan lokal. Untuk checkout yang sudah punya `.env` berisi konfigurasi lain, gunakan clone baru agar database lokal terpisah dari database yang biasa dipakai.
+
+### 2. Siapkan database dan data contoh
+
+Jalankan dari root repositori.
+
+```sh
+docker compose up -d --wait
+npm ci
+npx prisma generate
+npx prisma migrate deploy
+npm run prisma:seed:demo
+```
+
+Seed demo mengisi katalog makanan dan membuat dua akun terverifikasi. Perintah ini bisa dijalankan ulang di database lokal `nutriscale_demo` tanpa menghapus data.
+
+| Peran | Email | Kata sandi |
+| --- | --- | --- |
+| Pengguna | `demo@nutriscale.test` | `nutriscale-demo-user` |
+| Admin | `admin@nutriscale.test` | `nutriscale-demo-admin` |
+
+### 3. Jalankan Next.js dan FastAPI
+
+Di terminal pertama, jalankan Next.js dan tunggu sampai aplikasi siap.
+
+```sh
+npm run dev -- --hostname 127.0.0.1
+```
+
+Buka `http://localhost:3000/api/products` dan tunggu sampai daftar produk muncul. Permintaan pertama bisa memicu kompilasi Next.js. Setelah katalog siap, buat virtual environment Python dan jalankan FastAPI di terminal kedua. Jalankan dari root repositori agar kedua aplikasi membaca `.env` yang sama.
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r ai_recommendation/requirements-api.txt
+.\.venv\Scripts\python.exe -m uvicorn api:app --app-dir ai_recommendation --env-file .env --host 127.0.0.1 --port 8000
+```
+
+**macOS/Linux**
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r ai_recommendation/requirements-api.txt
+.venv/bin/python -m uvicorn api:app --app-dir ai_recommendation --env-file .env --host 127.0.0.1 --port 8000
+```
+
+### 4. Coba alur demo
+
+- Buka `http://localhost:3000`, masuk sebagai pengguna, isi Health Assessment, lalu cek bahwa rekomendasi menu muncul di Health Dashboard. Kalau menu kosong, buka `http://127.0.0.1:8000/` dan cek bahwa `models_loaded` bernilai `true`. Mulai ulang FastAPI setelah Next.js dan katalog siap bila perlu.
+- Buka Marketplace, tambahkan produk ke keranjang, lalu lanjut ke checkout. Untuk dashboard pengelolaan, masuk sebagai admin dan buka `/admin/dashboard`.
+- Untuk mencoba pendaftaran atau reset kata sandi, buka kotak masuk Mailpit di `http://127.0.0.1:18025`.
+- Rekomendasi makanan dan narasi bawaan berjalan dengan konfigurasi lokal. Isi `GEMINI_API_KEY` untuk narasi Gemini, kredensial Google OAuth untuk login Google, dan konfigurasi Supabase Storage untuk unggah foto profil.
+- Untuk membuka Midtrans Snap interaktif, isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` dengan kredensial **sandbox**. Untuk menguji tampilan dan respons pembayaran dengan mock, jalankan `npx playwright install chromium` sekali, lalu `npm run test:e2e -- tests/e2e/payment.spec.ts`.
+
+Untuk berhenti, tekan Ctrl+C di kedua terminal, lalu jalankan `docker compose stop`. Data PostgreSQL tetap tersedia saat layanan dijalankan lagi.
+
+---
+
+
 ## Deployment
 
 NutriScale is available online through the deployed web application.

@@ -29,7 +29,10 @@ test.describe('Authentication - Login Page', () => {
         body: JSON.stringify({ ok: true }),
       });
     });
-    await page.goto('/login');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/get-session'),
+      page.goto('/login'),
+    ]);
   });
 
   test('harus merender form login dengan semua elemen yang diperlukan', async ({
@@ -121,7 +124,10 @@ test.describe('Authentication - Register Page', () => {
         body: JSON.stringify({ ok: true }),
       });
     });
-    await page.goto('/register');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/get-session'),
+      page.goto('/register'),
+    ]);
   });
 
   test('harus merender form register dengan semua field yang diperlukan', async ({
