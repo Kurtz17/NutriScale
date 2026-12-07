@@ -27,6 +27,13 @@ export async function GET() {
       },
     });
 
+    const userAllergies = profile?.alergi?.trim() || 'Tidak Ada';
+    const userRestrictions =
+      [profile?.pantangan, profile?.pantanganMedis]
+        .filter(Boolean)
+        .join(', ')
+        .trim() || 'Tidak Ada';
+
     // Default stats
     let stats: Stat[] = [
       { title: 'Body Mass Index (BMI)', value: '0.0', status: 'Normal' },
@@ -34,6 +41,8 @@ export async function GET() {
       { title: 'Protein Intake', value: `0 / 0g`, progress: 0 },
       { title: 'Carbohydrate Intake', value: `0 / 0g`, progress: 0 },
       { title: 'Fat Intake', value: `0 / 0g`, progress: 0 },
+      { title: 'Food Allergies', value: userAllergies },
+      { title: 'Dietary Restrictions', value: userRestrictions },
       { title: 'Health Status', value: 'No Data Yet' },
     ];
 
@@ -201,6 +210,14 @@ export async function GET() {
           title: 'Fat Intake',
           value: `${Math.round(currentFatIntake)}g / ${Math.round(targetFat)}g`,
           progress: targetFat > 0 ? (currentFatIntake / targetFat) * 100 : 0,
+        },
+        {
+          title: 'Food Allergies',
+          value: userAllergies,
+        },
+        {
+          title: 'Dietary Restrictions',
+          value: userRestrictions,
         },
         { title: 'Health Status', value: latest.statusNutrisi },
       ];

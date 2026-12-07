@@ -1,6 +1,15 @@
 'use client';
 
-import { Activity, Droplet, Flame, Heart, Nut, Wheat } from 'lucide-react';
+import {
+  Activity,
+  Ban,
+  Droplet,
+  Flame,
+  Heart,
+  Nut,
+  ShieldAlert,
+  Wheat,
+} from 'lucide-react';
 
 import ProgressBar from './progress-bar';
 
@@ -28,12 +37,30 @@ export default function StatCard({ stat }: StatCardProps) {
         return <Wheat className="w-5 h-5 text-gray-500" />;
       case 'Fat Intake':
         return <Nut className="w-5 h-5 text-gray-500" />;
+      case 'Food Allergies':
+      case 'Alergi Makanan':
+        return <ShieldAlert className="w-5 h-5 text-rose-500" />;
+      case 'Dietary Restrictions':
+      case 'Pantangan Makanan':
+        return <Ban className="w-5 h-5 text-amber-500" />;
       case 'Health Status':
         return <Heart className="w-5 h-5 text-gray-500" />;
       default:
         return null;
     }
   };
+
+  const isAllergyOrRestriction =
+    stat.title.includes('Allerg') ||
+    stat.title.includes('Alergi') ||
+    stat.title.includes('Restriction') ||
+    stat.title.includes('Pantangan');
+
+  const isNoData =
+    isAllergyOrRestriction &&
+    (stat.value.toLowerCase() === 'tidak ada' || !stat.value.trim());
+
+  const isTagList = isAllergyOrRestriction && !isNoData;
 
   return (
     <div className="bg-white rounded-2xl shadow-md hover:shadow-lg transition duration-300 p-5 w-full">
@@ -45,7 +72,35 @@ export default function StatCard({ stat }: StatCardProps) {
 
       {/* VALUE */}
       <div className="mt-4">
-        <h2 className="text-2xl font-bold text-gray-800">{stat.value}</h2>
+        {isTagList ? (
+          <div className="flex flex-wrap gap-1.5 mt-2 min-h-[32px] items-center">
+            {stat.value.split(',').map((item, idx) => {
+              const trimmed = item.trim();
+              if (!trimmed) return null;
+              return (
+                <span
+                  key={idx}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg ${
+                    stat.title.includes('Allerg') ||
+                    stat.title.includes('Alergi')
+                      ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                      : 'bg-amber-50 text-amber-700 border border-amber-100'
+                  }`}
+                >
+                  {trimmed}
+                </span>
+              );
+            })}
+          </div>
+        ) : isNoData ? (
+          <div className="mt-2 min-h-[32px] flex items-center">
+            <span className="inline-block px-2.5 py-1 text-xs font-medium rounded-lg bg-gray-100 text-gray-500">
+              Tidak Ada
+            </span>
+          </div>
+        ) : (
+          <h2 className="text-2xl font-bold text-gray-800">{stat.value}</h2>
+        )}
 
         {/* PROGRESS (Calories & Protein only) */}
         {stat.progress !== undefined && (
