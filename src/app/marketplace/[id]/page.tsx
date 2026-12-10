@@ -13,6 +13,8 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     const loadData = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const res = await fetch('/api/products');
         if (!res.ok) {
