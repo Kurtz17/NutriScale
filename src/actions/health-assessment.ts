@@ -130,6 +130,11 @@ export async function saveHealthAssessment(
         haz: targetNutrisi.haz,
         whz: targetNutrisi.whz,
         bmi: targetNutrisi.bmi,
+        // LILA hanya untuk balita; kategori lain bisa membawa nilai lama dari form
+        lila:
+          isBalita && formData.lila !== '' && formData.lila !== undefined
+            ? Number(formData.lila)
+            : null,
         statusNutrisi: targetNutrisi.statusNutrisi,
         kalori: targetNutrisi.calories > 0 ? targetNutrisi.calories : null,
         karbohidrat:

@@ -72,22 +72,46 @@ export function validateAge({
   return Number.isInteger(value) ? null : `${label} harus bilangan bulat`;
 }
 
-/** Pesan error, atau null bila berat dan tinggi badan wajar untuk umurnya. */
-export function validateAnthropometry({
+// Lingkar lengan atas balita (cm), opsional; rentang wajar pengukuran pita LILA.
+const LILA_BALITA = { min: 7, max: 25 };
+
+type AnthropometryInput = Pick<
+  HealthFormData,
+  'category' | 'age' | 'weight' | 'height' | 'lila'
+>;
+
+/** Pesan error per field; objek kosong bila semua wajar untuk umurnya. */
+export function anthropometryErrors({
   category,
   age,
   weight,
   height,
-}: Pick<HealthFormData, 'category' | 'age' | 'weight' | 'height'>):
-  | string
-  | null {
+  lila,
+}: AnthropometryInput): Partial<Record<'weight' | 'height' | 'lila', string>> {
   const limits = getHealthLimits(category, Number(age));
+  const errors: Partial<Record<'weight' | 'height' | 'lila', string>> = {};
 
   if (!inRange(Number(weight), limits.weight)) {
-    return `Berat badan harus antara ${formatRange(limits.weight)} kg`;
+    errors.weight = `Berat badan harus antara ${formatRange(limits.weight)} kg`;
   }
   if (!inRange(Number(height), limits.height)) {
-    return `Tinggi badan harus antara ${formatRange(limits.height)} cm`;
+    errors.height = `Tinggi badan harus antara ${formatRange(limits.height)} cm`;
   }
-  return null;
+  if (
+    category === 'balita' &&
+    lila !== undefined &&
+    lila !== '' &&
+    !inRange(Number(lila), LILA_BALITA)
+  ) {
+    errors.lila = `Lingkar lengan atas harus antara ${formatRange(LILA_BALITA)} cm`;
+  }
+  return errors;
+}
+
+/** Pesan error pertama, atau null bila valid. Dipakai server action. */
+export function validateAnthropometry(
+  input: AnthropometryInput,
+): string | null {
+  const errors = anthropometryErrors(input);
+  return errors.weight ?? errors.height ?? errors.lila ?? null;
 }

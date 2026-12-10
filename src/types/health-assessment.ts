@@ -11,6 +11,7 @@ export interface HealthFormData {
 
   weight: number | '';
   height: number | '';
+  lila?: number | '';
 
   kalori?: number | '';
   gestasi?: number | '';

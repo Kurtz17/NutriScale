@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HealthFormData, StepProps } from '@/types/health-assessment';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export default function Balita({
@@ -17,7 +17,11 @@ export default function Balita({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [tidakTahu, setTidakTahu] = useState(false);
+  // Kunci langsung (tanpa tunggu render) supaya klik dobel tidak kirim 2x
+  const submitting = useRef(false);
   const handleSubmit = async () => {
+    if (submitting.current) return;
+
     if (!tidakTahu) {
       if (formData.kalori === '') {
         toast.error('Target kalori wajib diisi!');
@@ -32,20 +36,27 @@ export default function Balita({
       }
     }
 
+    submitting.current = true;
     setLoading(true);
     const dataToSave: HealthFormData = {
       ...formData,
       kalori: tidakTahu ? '' : formData.kalori,
     };
-    const res = await saveHealthAssessment(dataToSave, userId || '');
-    setLoading(false);
-
-    if (res.success) {
-      toast.success('Data berhasil disimpan!');
-      router.push('/health-dashboard');
-    } else {
+    try {
+      const res = await saveHealthAssessment(dataToSave, userId || '');
+      if (res.success) {
+        toast.success('Data berhasil disimpan!');
+        router.push('/health-dashboard');
+        return; // tetap terkunci sampai pindah halaman
+      }
       toast.error(res.error || 'Terjadi kesalahan sistem.');
+    } catch {
+      // Server action gagal terhubung (mis. offline): tanpa ini tombol macet di "Saving..."
+      toast.error('Gagal terhubung ke server. Coba lagi.');
     }
+    // Hanya saat gagal: buka kunci supaya user bisa coba lagi
+    submitting.current = false;
+    setLoading(false);
   };
 
   return (
