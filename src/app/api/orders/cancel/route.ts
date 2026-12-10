@@ -26,11 +26,17 @@ export async function POST(req: Request) {
     }
 
     const pesanan = await prisma.pesanan.findUnique({
-      where: { id: orderId, userId: session.user.id },
+      where: { id: orderId },
     });
 
     if (!pesanan) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    const isOwner = pesanan.userId === session.user.id;
+    const isAdmin = session.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     if (pesanan.statusPesanan !== 'TERTUNDA') {
