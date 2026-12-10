@@ -4,6 +4,7 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { getProductImageCandidates } from '@/lib/image';
 import { Product } from '@/types/marketplace';
 import Image from 'next/image';
+import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
 const ProductCard: React.FC<{
@@ -73,8 +74,10 @@ const ProductCard: React.FC<{
         </div>
 
         <div className="mt-4">
-          <h3 className="font-bold text-lg">{product.name}</h3>
-          <p className="text-gray-500 text-sm">{product.category}</p>
+          <Link href={`/marketplace/${product.id}`}>
+            <h3 className="font-bold text-lg">{product.name}</h3>
+            <p className="text-gray-500 text-sm">{product.category}</p>
+          </Link>
         </div>
 
         <div className="flex gap-2 flex-wrap mt-4">

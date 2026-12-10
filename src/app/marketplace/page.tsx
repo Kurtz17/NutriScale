@@ -12,6 +12,7 @@ const inter = Inter({ subsets: ['latin'] });
 export default function MarketplacePage() {
   const {
     isLoading,
+    error,
     searchQuery,
     setSearchQuery,
     selectedCategory,
@@ -33,6 +34,13 @@ export default function MarketplacePage() {
         <p className="text-gray-500 font-bold animate-pulse text-lg">
           Loading marketplace...
         </p>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F1F8E9]">
+        <p className="text-gray-500 font-bold text-lg">{error}</p>
       </div>
     );
   }

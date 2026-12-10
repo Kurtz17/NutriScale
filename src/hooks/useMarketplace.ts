@@ -10,6 +10,7 @@ export function useMarketplace() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -17,12 +18,13 @@ export function useMarketplace() {
     const loadData = async () => {
       try {
         const res = await fetch('/api/products');
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(Array.isArray(data) ? data : []);
+        if (!res.ok) {
+          throw new Error();
         }
-      } catch (error) {
-        console.error('Failed to load products:', error);
+        const data = await res.json();
+        setProducts(data);
+      } catch {
+        setError('Gagal memuat produk');
       } finally {
         setIsLoading(false);
       }
@@ -63,6 +65,7 @@ export function useMarketplace() {
   return {
     products,
     isLoading,
+    error,
     searchQuery,
     setSearchQuery,
     selectedCategory,
